@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import AppShell from './AppShell.jsx';
 import { listAllPurchaseRequests } from '../services/purchaseService.js';
+import { listSignupRequests } from '../services/profileService.js';
 
 // How often the admin sidebar refreshes the pending count.
 const POLL_MS = 30000;
@@ -37,16 +38,23 @@ const BASE_NAV = [
 
 export default function AdminLayout() {
   const [pendingCount, setPendingCount] = useState(0);
+  const [signupRequestCount, setSignupRequestCount] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
 
     async function loadPendingCount() {
-      const result = await listAllPurchaseRequests({ status: 'pending' });
+      const [paymentResult, signupResult] = await Promise.all([
+        listAllPurchaseRequests({ status: 'pending' }),
+        listSignupRequests(),
+      ]);
       if (cancelled) return;
       // On error, keep the last known count instead of showing a wrong number.
-      if (!result.error) {
-        setPendingCount(Array.isArray(result.data) ? result.data.length : 0);
+      if (!paymentResult.error) {
+        setPendingCount(Array.isArray(paymentResult.data) ? paymentResult.data.length : 0);
+      }
+      if (!signupResult.error) {
+        setSignupRequestCount(Array.isArray(signupResult.data) ? signupResult.data.length : 0);
       }
     }
 
@@ -62,17 +70,21 @@ export default function AdminLayout() {
   }, []);
 
   const navItems = BASE_NAV.map((item) => {
-    if (item.to !== '/admin/payment-requests') return item;
+    const count =
+      item.to === '/admin/customers'
+        ? signupRequestCount
+        : item.to === '/admin/payment-requests'
+          ? pendingCount
+          : 0;
+    if (!count) return item;
     return {
       ...item,
       label: (
         <span>
           {item.label}
-          {pendingCount > 0 && (
-            <span style={BADGE_STYLE} aria-label={`${pendingCount} pending requests`}>
-              {pendingCount > 99 ? '99+' : pendingCount}
-            </span>
-          )}
+          <span style={BADGE_STYLE} aria-label={`${count} pending requests`}>
+            {count > 99 ? '99+' : count}
+          </span>
         </span>
       ),
     };

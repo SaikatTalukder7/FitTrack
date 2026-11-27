@@ -83,11 +83,50 @@ export const profileHandlers = {
   'customers.list': {
     auth: 'admin',
     run: async ({ db, args }) => {
-      const filter = { role: 'customer' };
+      const filter = { role: 'customer', signup_status: { $nin: ['pending', 'rejected'] } };
       const search = String(args.search ?? '').trim();
       if (search) filter.full_name = { $regex: escapeRegex(search), $options: 'i' };
       const rows = await db.collection('users').find(filter, PROFILE_PROJECTION).sort({ full_name: 1 }).toArray();
       return outAll(rows);
+    },
+  },
+  'customers.signupRequests': {
+    auth: 'admin',
+    run: async ({ db }) => {
+      const rows = await db
+        .collection('users')
+        .find(
+          { role: 'customer', signup_status: 'pending' },
+          { projection: { full_name: 1, email: 1, created_at: 1, email_verified: 1 } }
+        )
+        .sort({ created_at: 1 })
+        .toArray();
+      return outAll(rows);
+    },
+  },
+  'customers.approveSignup': {
+    auth: 'admin',
+    run: async ({ db, args }) => {
+      if (!args.requestId) throw invalid('Choose a signup request first.');
+      const result = await db.collection('users').updateOne(
+        { _id: args.requestId, role: 'customer', signup_status: 'pending' },
+        { $set: { signup_status: 'approved', updated_at: nowIso() } }
+      );
+      if (!result.matchedCount) throw notFound('Signup request not found or already reviewed.');
+      return { id: args.requestId };
+    },
+  },
+  'customers.rejectSignup': {
+    auth: 'admin',
+    run: async ({ db, args }) => {
+      if (!args.requestId) throw invalid('Choose a signup request first.');
+      const result = await db.collection('users').updateOne(
+        { _id: args.requestId, role: 'customer', signup_status: 'pending' },
+        { $set: { signup_status: 'rejected', updated_at: nowIso() } }
+      );
+      if (!result.matchedCount) throw notFound('Signup request not found or already reviewed.');
+      await db.collection('auth_tokens').deleteMany({ user_id: args.requestId, type: 'verify' });
+      return { id: args.requestId };
     },
   },
   'customers.details': {
@@ -95,7 +134,12 @@ export const profileHandlers = {
     run: async ({ db, args }) => {
       const customerId = args.customerId;
       if (!customerId) throw invalid('A customer is required.');
-      const profile = await db.collection('users').findOne({ _id: customerId, role: 'customer' }, PROFILE_PROJECTION);
+      const profile = await db
+        .collection('users')
+        .findOne(
+          { _id: customerId, role: 'customer', signup_status: { $nin: ['pending', 'rejected'] } },
+          PROFILE_PROJECTION
+        );
       if (!profile) throw notFound('Customer not found.');
 
       const [routines, memberships, payments, attendance, measurements, sessions] = await Promise.all([

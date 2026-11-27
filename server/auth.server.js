@@ -45,7 +45,7 @@ export async function getCurrentUser(db) {
     const { payload } = await jwtVerify(token, secretKey(), { algorithms: ['HS256'] });
     if (!payload.sub) return null;
     const user = await db.collection('users').findOne({ _id: payload.sub });
-    if (!user || !user.email_verified) return null;
+    if (!user || !user.email_verified || ['pending', 'rejected'].includes(user.signup_status)) return null;
     return user;
   } catch {
     return null;
@@ -122,26 +122,44 @@ export const authHandlers = {
       if (fullName.length > 120) throw invalid('Full name must be 120 characters or fewer.');
 
       const existing = await db.collection('users').findOne({ email });
-      if (existing) throw new AppError('An account with this email already exists. Try logging in instead.', 'EXISTING_USER');
+      if (existing && existing.signup_status !== 'rejected') {
+        throw new AppError('An account with this email already exists. Try logging in instead.', 'EXISTING_USER');
+      }
 
       const emailOn = isEmailConfigured();
       const now = nowIso();
       const user = {
-        _id: newId(),
+        _id: existing?._id ?? newId(),
         email,
         password_hash: await bcrypt.hash(password, 10),
         full_name: fullName,
-        role: 'customer', // New accounts are always customers. Roles are changed only in the database.
+        role: 'customer',
+        signup_status: 'pending',
         avatar_path: null,
         email_verified: !emailOn,
         created_at: now,
         updated_at: now,
       };
-      await db.collection('users').insertOne(user);
+      if (existing) {
+        const { _id, ...userFields } = user;
+        const result = await db.collection('users').updateOne(
+          { _id: existing._id, signup_status: 'rejected' },
+          { $set: userFields }
+        );
+        if (!result.matchedCount) {
+          throw new AppError('An account with this email already exists. Try logging in instead.', 'EXISTING_USER');
+        }
+      } else {
+        await db.collection('users').insertOne(user);
+      }
 
-      if (!emailOn) return { user: { id: user._id, email }, session: await issueSession(user) };
-      await sendVerification(db, user, origin);
-      return { user: { id: user._id, email }, session: null };
+      if (emailOn) await sendVerification(db, user, origin);
+      return {
+        user: { id: user._id, email },
+        session: null,
+        approvalRequired: true,
+        emailVerificationRequired: emailOn,
+      };
     },
   },
 
@@ -153,8 +171,14 @@ export const authHandlers = {
       const user = email ? await db.collection('users').findOne({ email }) : null;
       const matches = user ? await bcrypt.compare(password, user.password_hash) : false;
       if (!user || !matches) throw new AppError('Invalid login credentials', 'invalid_credentials');
+      if (user.signup_status === 'rejected') {
+        throw new AppError('Your signup request was declined. You can submit a new signup request.', 'SIGNUP_REJECTED');
+      }
       if (!user.email_verified) {
         throw new AppError('Email not confirmed. Open the verification link we emailed you, or request a new one.', 'email_not_confirmed');
+      }
+      if (user.signup_status === 'pending') {
+        throw new AppError('Your signup request is waiting for administrator approval.', 'SIGNUP_PENDING');
       }
       return issueSession(user);
     },
@@ -188,6 +212,10 @@ export const authHandlers = {
       await db.collection('users').updateOne({ _id: record.user_id }, { $set: { email_verified: true, updated_at: nowIso() } });
       const user = await db.collection('users').findOne({ _id: record.user_id });
       if (!user) throw new AppError('This verification link is invalid or has expired.', 'INVALID_TOKEN');
+      if (user.signup_status === 'rejected') {
+        throw new AppError('Your signup request was declined. You can submit a new signup request.', 'SIGNUP_REJECTED');
+      }
+      if (user.signup_status === 'pending') return { verified: true, awaitingApproval: true };
       return issueSession(user);
     },
   },

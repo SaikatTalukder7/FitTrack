@@ -52,6 +52,20 @@ export async function listCustomers({ search = '' } = {}) {
   return callApi('customers.list', { search });
 }
 
+export async function listSignupRequests() {
+  return callApi('customers.signupRequests');
+}
+
+export async function approveSignupRequest(requestId) {
+  if (!requestId) return fail('Choose a signup request first.', 'VALIDATION_ERROR');
+  return callApi('customers.approveSignup', { requestId });
+}
+
+export async function rejectSignupRequest(requestId) {
+  if (!requestId) return fail('Choose a signup request first.', 'VALIDATION_ERROR');
+  return callApi('customers.rejectSignup', { requestId });
+}
+
 export async function getCustomerDetails(customerId) {
   if (!customerId) return fail('A customer is required.', 'VALIDATION_ERROR');
   return callApi('customers.details', { customerId });

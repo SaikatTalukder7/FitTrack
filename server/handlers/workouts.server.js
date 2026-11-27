@@ -1,5 +1,5 @@
 // Workout splits (with weekly plans), customer routines, workout sessions, and set logs.
-import { AppError, invalid, notFound, forbidden, out, outAll, pick, newId, nowIso, attach, inTransaction } from '../db.server.js';
+import { AppError, invalid, notFound, forbidden, out, outAll, pick, newId, nowIso, today, attach, inTransaction } from '../db.server.js';
 import { MUSCLE_GROUPS } from './catalog.server.js';
 
 const WEEKDAYS = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
@@ -503,6 +503,18 @@ export const workoutHandlers = {
       const fields = pick(args.input, ['customer_id', 'routine_id', 'notes']);
       if (!fields.customer_id) throw invalid('A customer is required.');
       if (!isAdmin(user) && fields.customer_id !== user._id) throw forbidden('You can only start your own workout sessions.');
+      if (!isAdmin(user)) {
+        const date = today();
+        const membership = await db.collection('memberships').findOne({
+          customer_id: user._id,
+          status: { $in: ['active', 'scheduled'] },
+          start_date: { $lte: date },
+          end_date: { $gte: date },
+        });
+        if (!membership) {
+          throw forbidden('An active membership is required to start a workout. Choose a plan and complete payment first.');
+        }
+      }
       if (fields.notes !== undefined && String(fields.notes).length > 1000) throw invalid('Session notes must be 1000 characters or fewer.');
       if (fields.routine_id) {
         const routine = await db.collection('customer_routines').findOne({ _id: fields.routine_id });

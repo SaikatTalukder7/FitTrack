@@ -16,6 +16,61 @@
   gap: 0.5rem;
 }
 
+.cu-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.cu-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 1rem;
+  border: 1px solid var(--ft-border);
+  border-radius: 9999px;
+  background: var(--ft-surface);
+  color: var(--ft-text);
+  font: inherit;
+  font-weight: 700;
+}
+
+.cu-tab.is-active {
+  border-color: var(--ft-navy-700);
+  background: var(--ft-navy-700);
+  color: var(--ft-surface);
+}
+
+.cu-tab__count {
+  min-width: 1.4rem;
+  padding: 0.1rem 0.35rem;
+  border-radius: 9999px;
+  background: var(--ft-page);
+  color: var(--ft-text);
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+.cu-tab.is-active .cu-tab__count {
+  background: var(--ft-surface);
+}
+
+.cu-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.cu-reject {
+  border-color: var(--ft-danger);
+  color: var(--ft-danger);
+}
+
+.cu-reject:hover:not(:disabled) {
+  background: var(--ft-danger);
+  color: var(--ft-surface);
+}
+
 .cu-name {
   font-weight: 700;
 }

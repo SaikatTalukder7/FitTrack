@@ -50,15 +50,18 @@ export default function Signup() {
       setFormError(error);
       return;
     }
-    // When verification emails are not set up, the account is signed in right away and GuestRoute redirects.
-    if (data?.session) return;
-    // Otherwise the user must confirm their email first.
-    navigate('/verify-email', { state: { email: cleanEmail } });
+    navigate('/verify-email', {
+      state: {
+        email: cleanEmail,
+        signupRequest: true,
+        emailVerificationRequired: data?.emailVerificationRequired,
+      },
+    });
   }
 
   return (
     <>
-      <AuthCard title="Create account" description="Sign up as a FitTrack member.">
+      <AuthCard title="Create account" description="Submit a signup request. An administrator must approve it before you can log in.">
         {isDevMode && (
           <Alert type="warning" title="Development mode">
             Sign-up is unavailable right now.
@@ -126,7 +129,7 @@ export default function Signup() {
           </FormField>
 
           <button type="submit" className="ft-btn ft-btn--primary ft-btn--full" disabled={isDevMode || submitting}>
-            {submitting ? 'Creating account…' : 'Create account'}
+            {submitting ? 'Sending request…' : 'Send signup request'}
           </button>
         </form>
 

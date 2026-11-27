@@ -168,7 +168,14 @@ export const billingHandlers = {
     run: async ({ db, user, args }) => {
       const customerId = args.customerId;
       if (!isAdmin(user) && customerId !== user._id) return null;
-      const doc = await db.collection('memberships').findOne({ customer_id: customerId, status: 'active' });
+      await refreshMembershipStatuses(db);
+      const date = today();
+      const doc = await db.collection('memberships').findOne({
+        customer_id: customerId,
+        status: 'active',
+        start_date: { $lte: date },
+        end_date: { $gte: date },
+      });
       if (!doc) return null;
       const [row] = await attach(db, [out(doc)], { field: 'plan_id', collection: 'membership_plans', as: 'membership_plans', project: ['name', 'duration_days'] });
       return row;

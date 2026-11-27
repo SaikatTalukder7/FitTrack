@@ -13,13 +13,17 @@ import './VerifyEmail.css';
 const STEPS = [
   'Open the inbox of the email address you signed up with.',
   'Click the verification link in the message.',
-  'The link opens FitTrack and signs you in.',
+  'An administrator must approve your signup before you can log in.',
 ];
 
 export default function VerifyEmail() {
   const { status, role } = useAuth();
   const location = useLocation();
+  const signupRequest = Boolean(location.state?.signupRequest);
+  const emailVerificationRequired = location.state?.emailVerificationRequired !== false;
   const [email, setEmail] = useState(location.state?.email ?? '');
+  const [emailVerified, setEmailVerified] = useState(false);
+  const [awaitingApproval, setAwaitingApproval] = useState(false);
   const [emailError, setEmailError] = useState(null);
   const [formError, setFormError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
@@ -35,9 +39,13 @@ export default function VerifyEmail() {
     const token = new URLSearchParams(window.location.search).get('token');
     if (!token) return;
     setVerifying(true);
-    authService.verifyEmail(token).then(({ error }) => {
+    authService.verifyEmail(token).then(({ data, error }) => {
       setVerifying(false);
       if (error) setLinkError(error);
+      else if (data?.awaitingApproval) {
+        setEmailVerified(true);
+        setAwaitingApproval(true);
+      }
       window.history.replaceState(window.history.state, '', '/verify-email');
     });
   }, []);
@@ -69,9 +77,17 @@ export default function VerifyEmail() {
   }
 
   const verifiedAndSignedIn = status === 'signed_in' && role;
+  const approvalWaiting = awaitingApproval || (signupRequest && (!emailVerificationRequired || emailVerified));
 
   return (
-    <AuthCard title="Verify your email" description="Confirm your email address before you log in.">
+    <AuthCard
+      title={approvalWaiting ? 'Signup request submitted' : 'Verify your email'}
+      description={
+        approvalWaiting
+          ? 'Your account will be available after an administrator approves your request.'
+          : 'Confirm your email address before you log in.'
+      }
+    >
       <div className="ft-verify">
         {linkError && (
           <Alert type="error" title="Verification failed">
@@ -88,6 +104,17 @@ export default function VerifyEmail() {
               Continue to FitTrack
             </Link>
           </>
+        ) : approvalWaiting ? (
+          <>
+            <Alert type="success" title={emailVerified ? 'Your email is verified.' : 'Your request is waiting for review.'}>
+              {emailVerified
+                ? 'Your signup request is waiting for administrator approval. You can log in after it is approved.'
+                : 'An administrator must approve your signup request before you can log in.'}
+            </Alert>
+            <Link to="/login" className="ft-btn ft-btn--primary ft-btn--full">
+              Go to log in
+            </Link>
+          </>
         ) : (
           <>
             <ol className="ft-verify__steps">
@@ -99,13 +126,14 @@ export default function VerifyEmail() {
               ))}
             </ol>
             <p className="ft-verify__hint">
-              Check your spam folder if the email does not arrive within a few minutes.
+              Check your spam folder if the email does not arrive within a few minutes. After verification, an
+              administrator must approve your signup request before you can log in.
             </p>
           </>
         )}
       </div>
 
-      {!verifiedAndSignedIn && (
+      {!verifiedAndSignedIn && !approvalWaiting && (
         <>
           {resent && <Alert type="success">If this account still needs verification, a new email is on its way.</Alert>}
           {formError && (

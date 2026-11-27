@@ -4,12 +4,14 @@ import useAuth from '../../hooks/useAuth.js';
 import Alert from '../../components/common/Alert.jsx';
 import Spinner from '../../components/common/Spinner.jsx';
 import * as exerciseService from '../../services/exerciseService.js';
+import * as membershipService from '../../services/membershipService.js';
 import * as workoutService from '../../services/workoutService.js';
 import './WorkoutSession.css';
 
 export default function WorkoutSession() {
   const { profile } = useAuth();
   const [routine, setRoutine] = useState(null);
+  const [membership, setMembership] = useState(null);
   const [sessions, setSessions] = useState([]);
   const [exercises, setExercises] = useState([]);
   const [logs, setLogs] = useState([]);
@@ -31,16 +33,20 @@ export default function WorkoutSession() {
     }
     setLoading(true);
     setError('');
-    const [routineResult, sessionResult, exerciseResult, recoveryResult] = await Promise.all([
+    const [routineResult, sessionResult, exerciseResult, recoveryResult, membershipResult] = await Promise.all([
       workoutService.getActiveRoutine(profile.id),
       workoutService.listSessions(profile.id, { limit: 20 }),
       exerciseService.listExercises(),
       workoutService.getRecoveryStatus(profile.id),
+      membershipService.getMyMembership(profile.id),
     ]);
     const active = (sessionResult.data || []).find((session) => !session.ended_at);
     const logResult = active ? await workoutService.listSessionLogs(active.id) : { data: [], error: null };
-    const failed = [routineResult, sessionResult, exerciseResult, recoveryResult, logResult].find((result) => result.error);
+    const failed = [routineResult, sessionResult, exerciseResult, recoveryResult, membershipResult, logResult].find(
+      (result) => result.error
+    );
     setRoutine(routineResult.data || null);
+    setMembership(membershipResult.data || null);
     setSessions(sessionResult.data || []);
     setExercises(exerciseResult.data || []);
     setLogs(logResult.data || []);
@@ -134,23 +140,31 @@ export default function WorkoutSession() {
       {/* Session status */}
       <section className="ws-card ws-bar">
         <div>
-          <h2 className="ws-bar__title">{activeSession ? 'Session in progress' : 'Ready to train?'}</h2>
+          <h2 className="ws-bar__title">
+            {activeSession ? 'Session in progress' : membership ? 'Ready to train?' : 'Membership required'}
+          </h2>
           <p className="ws-muted">
             {activeSession
               ? `Started ${new Date(activeSession.started_at).toLocaleString()}`
-              : routine
-                ? `Current routine: ${routine.name}`
-                : 'You can start a session and choose exercises from the library.'}
+              : membership
+                ? routine
+                  ? `Current routine: ${routine.name}`
+                  : 'You can start a session and choose exercises from the library.'
+                : 'Choose a membership plan and complete payment before starting a workout.'}
           </p>
         </div>
         {activeSession ? (
           <button className="ft-signout" type="button" disabled={busy} onClick={finishSession}>
             {busy ? 'Finishing…' : 'Finish workout'}
           </button>
-        ) : (
+        ) : membership ? (
           <button className="ws-btn ws-btn--solid" type="button" disabled={busy} onClick={startSession}>
             {busy ? 'Starting…' : 'Start workout'}
           </button>
+        ) : (
+          <Link className="ws-btn ws-btn--solid" to="/app/membership">
+            View membership plans
+          </Link>
         )}
       </section>
 

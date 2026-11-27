@@ -84,6 +84,7 @@ async function ensureSetup(db) {
   await Promise.all([
     idx('users', { email: 1 }, { unique: true }),
     idx('users', { role: 1 }),
+    idx('users', { role: 1, signup_status: 1, created_at: -1 }),
     idx('auth_tokens', { token_hash: 1 }, { unique: true }),
     idx('auth_tokens', { expires_at: 1 }, { expireAfterSeconds: 0 }),
     idx('exercises', { name: 1 }, { unique: true }),

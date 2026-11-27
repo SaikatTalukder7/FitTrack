@@ -24,7 +24,7 @@ export async function resendVerification(email) {
 
 export async function verifyEmail(token) {
   const result = await callApi('auth.verifyEmail', { token });
-  if (!result.error) emit('SIGNED_IN', result.data);
+  if (!result.error && result.data?.user) emit('SIGNED_IN', result.data);
   return result;
 }
 

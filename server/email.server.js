@@ -54,7 +54,7 @@ function layout(title, intro, buttonLabel, link, footer) {
 export function verificationEmail(name, link) {
   return layout(
     'Confirm your email',
-    `Hi ${name || 'there'}, thanks for joining FitTrack. Confirm your email address to start using your account.`,
+    `Hi ${name || 'there'}, thanks for joining FitTrack. Confirm your email address, then wait for an administrator to approve your signup request.`,
     'Verify email',
     link,
     'This link expires in 24 hours. If you did not create a FitTrack account, you can ignore this email.'
