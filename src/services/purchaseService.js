@@ -1,7 +1,7 @@
 import { callApi, invalid } from './apiClient.js';
 
 const BKASH_NUMBER_PATTERN = /^01[0-9]{9}$/;
-const TRANSACTION_PATTERN = /^[A-Za-z0-9]{6,30}$/;
+const TRANSACTION_PATTERN = /^[A-Z0-9]{6,30}$/;
 
 // The bKash number customers send money to. Editable by admins.
 export const getBkashNumber = () => callApi('settings.getBkash');
@@ -16,8 +16,9 @@ export async function setBkashNumber(value) {
 export async function submitPurchaseRequest({ planId, senderNumber, transactionId }) {
   if (!planId) return invalid('Choose a plan first.');
   if (!BKASH_NUMBER_PATTERN.test(senderNumber ?? '')) return invalid('Enter a valid bKash number (11 digits, starting with 01).');
-  if (!TRANSACTION_PATTERN.test(transactionId ?? '')) return invalid('Enter a valid bKash transaction ID (letters and numbers only).');
-  return callApi('purchase.submit', { planId, senderNumber, transactionId });
+  const normalizedTransactionId = String(transactionId ?? '').trim().toUpperCase();
+  if (!TRANSACTION_PATTERN.test(normalizedTransactionId)) return invalid('Enter a valid bKash transaction ID (6-30 uppercase letters and numbers only).');
+  return callApi('purchase.submit', { planId, senderNumber, transactionId: normalizedTransactionId });
 }
 
 export const listMyPurchaseRequests = (customerId) => callApi('purchase.mine', { customerId });

@@ -284,7 +284,7 @@ export default function Membership() {
             <FormField
               id="mb-trx"
               label="bKash transaction ID"
-              hint="Found in your bKash confirmation SMS or transaction history."
+              hint="Use 6-30 letters and numbers only. Letters are automatically capitalized."
               error={null}
             >
               <input
@@ -292,7 +292,15 @@ export default function Membership() {
                 className="mb-input"
                 maxLength={30}
                 value={form.transactionId}
-                onChange={(e) => setForm((f) => ({ ...f, transactionId: e.target.value }))}
+                autoCapitalize="characters"
+                autoComplete="off"
+                spellCheck={false}
+                onChange={(e) =>
+                  setForm((f) => ({
+                    ...f,
+                    transactionId: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''),
+                  }))
+                }
                 required
               />
             </FormField>

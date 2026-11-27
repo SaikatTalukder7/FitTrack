@@ -7,7 +7,7 @@ const MEMBERSHIP_STATUSES = ['scheduled', 'active', 'expired', 'cancelled'];
 const PAYMENT_STATUSES = ['paid', 'pending', 'overdue', 'waived'];
 const PAYMENT_FIELDS = ['customer_id', 'membership_id', 'amount', 'status', 'due_date', 'paid_at', 'note'];
 const BKASH_NUMBER_PATTERN = /^01[0-9]{9}$/;
-const TRANSACTION_PATTERN = /^[A-Za-z0-9]{6,30}$/;
+const TRANSACTION_PATTERN = /^[A-Z0-9]{6,30}$/;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 const isAdmin = (user) => user.role === 'admin';
@@ -301,13 +301,13 @@ export const billingHandlers = {
       const plan = await db.collection('membership_plans').findOne({ _id: planId, is_active: true });
       if (!plan) throw new AppError('This plan is not available.', '22023');
       if (!BKASH_NUMBER_PATTERN.test(senderNumber ?? '')) throw invalid('Enter a valid bKash number (11 digits, starting with 01).');
-      if (!TRANSACTION_PATTERN.test(transactionId ?? '')) throw invalid('Enter a valid bKash transaction ID (letters and numbers only).');
+      const normalizedTransactionId = String(transactionId ?? '').trim().toUpperCase();
+      if (!TRANSACTION_PATTERN.test(normalizedTransactionId)) throw invalid('Enter a valid bKash transaction ID (6-30 uppercase letters and numbers only).');
       const requests = db.collection('membership_purchase_requests');
       if (await requests.findOne({ customer_id: user._id, status: 'pending' })) {
         throw new AppError('You already have a purchase waiting for confirmation.', '23505');
       }
-      const txUpper = transactionId.toUpperCase();
-      if (await requests.findOne({ transaction_id_upper: txUpper, status: { $in: ['pending', 'approved'] } })) {
+      if (await requests.findOne({ transaction_id_upper: normalizedTransactionId, status: { $in: ['pending', 'approved'] } })) {
         throw new AppError('This transaction ID has already been used.', '23505');
       }
       const bytes = new Uint8Array(3);
@@ -320,8 +320,8 @@ export const billingHandlers = {
         amount: plan.price,
         reference,
         sender_number: senderNumber,
-        transaction_id: transactionId,
-        transaction_id_upper: txUpper,
+        transaction_id: normalizedTransactionId,
+        transaction_id_upper: normalizedTransactionId,
         status: 'pending',
         reject_reason: '',
         membership_id: null,
@@ -332,7 +332,12 @@ export const billingHandlers = {
       try {
         await requests.insertOne(doc);
       } catch (err) {
-        if (err?.code === 11000) throw new AppError('You already have a purchase waiting for confirmation.', '23505');
+        if (err?.code === 11000) {
+          if (err.keyPattern?.transaction_id_upper) {
+            throw new AppError('This transaction ID has already been used.', '23505');
+          }
+          throw new AppError('You already have a purchase waiting for confirmation.', '23505');
+        }
         throw err;
       }
       return doc._id;

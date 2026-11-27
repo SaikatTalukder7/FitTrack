@@ -105,6 +105,15 @@ async function ensureSetup(db) {
     idx('fitness_measurements', { customer_id: 1, measured_on: 1 }, { unique: true }),
     idx('membership_purchase_requests', { customer_id: 1 }, { unique: true, partialFilterExpression: { status: 'pending' }, name: 'one_pending_request' }),
     idx('membership_purchase_requests', { reference: 1 }, { unique: true }),
+    idx(
+      'membership_purchase_requests',
+      { transaction_id_upper: 1 },
+      {
+        unique: true,
+        partialFilterExpression: { status: { $in: ['pending', 'approved'] } },
+        name: 'unique_unrejected_transaction_id',
+      }
+    ),
     idx('membership_purchase_requests', { status: 1, created_at: -1 }),
   ]);
   await seedStarterData(db);
