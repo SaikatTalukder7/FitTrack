@@ -243,6 +243,22 @@
   color: var(--ws-ink);
 }
 
+.ws-ex__head > div:first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.ws-ex__title-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.65rem;
+}
+
+.ws-ex__title-row .ws-ex__name {
+  min-width: 0;
+}
+
 .ws-ex__meta {
   margin: 0.3rem 0 0;
   font-size: 0.85rem;
@@ -421,4 +437,5 @@
   .ws-group:hover {
     transform: none;
   }
+
 }

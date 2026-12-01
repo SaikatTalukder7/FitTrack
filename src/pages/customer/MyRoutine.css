@@ -290,6 +290,17 @@
   color: var(--mr-ink);
 }
 
+.mr-ex__title-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.75rem;
+}
+
+.mr-ex__title-row .mr-ex__name {
+  min-width: 0;
+}
+
 .mr-ex__meta {
   margin: 0.3rem 0 0;
   font-size: 0.85rem;

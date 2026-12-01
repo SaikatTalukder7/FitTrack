@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import useAuth from '../../hooks/useAuth.js';
 import Alert from '../../components/common/Alert.jsx';
+import ExerciseVideoButton from '../../components/common/ExerciseVideoButton.jsx';
 import Spinner from '../../components/common/Spinner.jsx';
 import * as exerciseService from '../../services/exerciseService.js';
 import * as membershipService from '../../services/membershipService.js';
@@ -264,6 +265,7 @@ export default function WorkoutSession() {
           </>
         )}
       </section>
+
     </div>
   );
 }
@@ -271,12 +273,16 @@ export default function WorkoutSession() {
 function ExerciseLog({ entry, logs, sessionId, busy, onSave }) {
   const loggedSets = new Map(logs.map((log) => [log.set_number, log]));
   const count = Math.max(1, Number(entry.sets) || 3);
+  const exerciseName = entry.exercises?.name || 'Exercise';
 
   return (
     <section className="ws-card ws-stack">
       <div className="ws-ex__head">
         <div>
-          <h2 className="ws-ex__name">{entry.exercises?.name || 'Exercise'}</h2>
+          <div className="ws-ex__title-row">
+            <h2 className="ws-ex__name">{exerciseName}</h2>
+            <ExerciseVideoButton exerciseName={exerciseName} />
+          </div>
           <p className="ws-ex__meta">
             {entry.day_label || entry.exercises?.muscle_group || 'Workout'} · target {entry.sets} × {entry.reps} reps
             {entry.target_weight_kg == null ? '' : ` · ${entry.target_weight_kg} kg`}

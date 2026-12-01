@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import useAuth from '../../hooks/useAuth.js';
 import Alert from '../../components/common/Alert.jsx';
+import ExerciseVideoButton from '../../components/common/ExerciseVideoButton.jsx';
 import Spinner from '../../components/common/Spinner.jsx';
 import * as workoutService from '../../services/workoutService.js';
 import './MyRoutine.css';
@@ -143,7 +144,10 @@ export default function MyRoutine() {
                     <div key={item.id} className="mr-ex">
                       <div className="mr-ex__num">{index + 1}</div>
                       <div className="mr-ex__body">
-                        <h3 className="mr-ex__name">{item.exercises?.name || 'Exercise'}</h3>
+                        <div className="mr-ex__title-row">
+                          <h3 className="mr-ex__name">{item.exercises?.name || 'Exercise'}</h3>
+                          <ExerciseVideoButton exerciseName={item.exercises?.name || 'Exercise'} />
+                        </div>
                         <p className="mr-ex__meta">
                           {item.exercises?.muscle_group || 'General'}
                           {item.exercises?.difficulty ? ` · ${item.exercises.difficulty}` : ''}
