@@ -78,7 +78,14 @@ async function getActiveRoutine(db, customerId) {
   const split = routine.split_id ? await db.collection('workout_splits').findOne({ _id: routine.split_id }) : null;
   const dayRank = weekdayRank(split?.start_day);
   items.sort((a, b) => dayRank(a.day_label) - dayRank(b.day_label) || (a.day_label < b.day_label ? -1 : a.day_label > b.day_label ? 1 : 0) || a.position - b.position);
-  const exercises = await exerciseMap(db, items.map((i) => i.exercise_id), ['id', 'name', 'muscle_group', 'difficulty']);
+  const exercises = await exerciseMap(db, items.map((i) => i.exercise_id), [
+    'id',
+    'name',
+    'muscle_group',
+    'difficulty',
+    'video_url',
+    'resource_url',
+  ]);
   const result = out(routine);
   result.routine_exercises = items.map((i) => ({
     id: i._id,

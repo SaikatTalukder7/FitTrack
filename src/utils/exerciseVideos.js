@@ -35,6 +35,8 @@ const EXERCISE_VIDEO_IDS = {
   'leg extension': '4ZDm5EbiFI8',
 };
 
+export const EXERCISE_VIDEO_OPTIONS = Object.entries(EXERCISE_VIDEO_IDS).map(([name, id]) => ({ name, id }));
+
 export function getExerciseVideoId(name) {
   return EXERCISE_VIDEO_IDS[String(name || '').trim().toLowerCase()] || null;
 }

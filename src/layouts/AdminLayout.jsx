@@ -26,6 +26,7 @@ const BASE_NAV = [
   { to: '/admin/customers', label: 'Customers' },
   { to: '/admin/routines', label: 'Assign Routines' },
   { to: '/admin/exercises', label: 'Exercises' },
+  { to: '/admin/exercise-links', label: 'Exercise links' },
   { to: '/admin/splits', label: 'Splits' },
   { to: '/admin/equipment', label: 'Equipment' },
   { to: '/admin/memberships/plans', label: 'Plans' },

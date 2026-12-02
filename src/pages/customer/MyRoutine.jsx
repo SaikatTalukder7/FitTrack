@@ -146,7 +146,11 @@ export default function MyRoutine() {
                       <div className="mr-ex__body">
                         <div className="mr-ex__title-row">
                           <h3 className="mr-ex__name">{item.exercises?.name || 'Exercise'}</h3>
-                          <ExerciseVideoButton exerciseName={item.exercises?.name || 'Exercise'} />
+                          <ExerciseVideoButton
+                            exerciseName={item.exercises?.name || 'Exercise'}
+                            videoUrl={item.exercises?.video_url}
+                            resourceUrl={item.exercises?.resource_url}
+                          />
                         </div>
                         <p className="mr-ex__meta">
                           {item.exercises?.muscle_group || 'General'}

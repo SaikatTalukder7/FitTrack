@@ -34,6 +34,7 @@ const AdminCustomers = lazy(() => import('../pages/admin/Customers.jsx'));
 const AdminCustomerDetail = lazy(() => import('../pages/admin/CustomerDetail.jsx'));
 const AdminRoutines = lazy(() => import('../pages/admin/Routines.jsx'));
 const AdminExercises = lazy(() => import('../pages/admin/Exercises.jsx'));
+const AdminExerciseLinks = lazy(() => import('../pages/admin/ExerciseLinks.jsx'));
 const AdminSplits = lazy(() => import('../pages/admin/Splits.jsx'));
 const AdminOperations = lazy(() => import('../pages/admin/Operations.jsx'));
 const AdminDashboard = lazy(() => import('../pages/admin/Dashboard.jsx'));
@@ -82,6 +83,7 @@ export default function AppRoutes() {
               <Route path="exercises" element={<AdminExercises />} />
               <Route path="exercises/new" element={<AdminExercises />} />
               <Route path="exercises/:id/edit" element={<AdminExercises />} />
+              <Route path="exercise-links" element={<AdminExerciseLinks />} />
               <Route path="splits" element={<AdminSplits />} />
               <Route path="equipment" element={<AdminOperations page="equipment" />} />
               <Route path="memberships/plans" element={<AdminOperations page="plans" />} />

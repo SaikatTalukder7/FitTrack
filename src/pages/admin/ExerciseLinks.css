@@ -1,0 +1,121 @@
+.el-form {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.el-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  color: var(--ap-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.el-hint {
+  margin: 0;
+  color: var(--ap-subtle);
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+.el-remove {
+  align-self: flex-start;
+  padding: 0.35rem 0;
+  border: 0;
+  background: transparent;
+  color: #b42318;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.el-remove:disabled {
+  opacity: 0.5;
+}
+
+.el-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.el-name {
+  font-weight: 700;
+}
+
+.el-url {
+  display: inline-block;
+  max-width: 24rem;
+  overflow-wrap: anywhere;
+}
+
+.el-edit {
+  padding: 0.4rem 0.9rem;
+  border: 1px solid var(--ap-brand);
+  border-radius: 9999px;
+  background: var(--ft-surface);
+  color: var(--ap-brand);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.el-edit:hover {
+  background: var(--ap-brand);
+  color: var(--ft-surface);
+}
+
+.el-modal-backdrop {
+  position: fixed;
+  z-index: 1100;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(8, 15, 26, 0.72);
+}
+
+.el-modal {
+  width: min(100%, 38rem);
+  max-height: min(90vh, 48rem);
+  overflow-y: auto;
+  padding: 1.5rem;
+  border: 1px solid var(--ap-line);
+  border-radius: 20px;
+  background: var(--ft-surface);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.35);
+}
+
+.el-modal__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.el-modal__head h2 {
+  margin: 0;
+  color: var(--ap-brand);
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.el-modal__head p {
+  margin: 0.35rem 0 0;
+  color: var(--ap-muted);
+}
+
+.el-modal__close {
+  flex: 0 0 auto;
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ft-page);
+  color: var(--ap-brand);
+  font-size: 1.5rem;
+  line-height: 1;
+}

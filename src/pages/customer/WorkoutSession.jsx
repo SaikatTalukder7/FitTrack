@@ -281,7 +281,11 @@ function ExerciseLog({ entry, logs, sessionId, busy, onSave }) {
         <div>
           <div className="ws-ex__title-row">
             <h2 className="ws-ex__name">{exerciseName}</h2>
-            <ExerciseVideoButton exerciseName={exerciseName} />
+            <ExerciseVideoButton
+              exerciseName={exerciseName}
+              videoUrl={entry.exercises?.video_url}
+              resourceUrl={entry.exercises?.resource_url}
+            />
           </div>
           <p className="ws-ex__meta">
             {entry.day_label || entry.exercises?.muscle_group || 'Workout'} · target {entry.sets} × {entry.reps} reps

@@ -47,6 +47,7 @@ The project includes a React-based frontend, an Express.js backend, MongoDB Atla
 - Customer details
 - Attendance management
 - Exercise management
+- Exercise video and resource link management
 - Workout routines and split schedules
 - Payment requests
 - Gym operations

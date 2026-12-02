@@ -4,7 +4,7 @@ import { invalid, notFound, out, outAll, pick, newId, nowIso, escapeRegex, inTra
 export const MUSCLE_GROUPS = ['chest', 'back', 'shoulders', 'biceps', 'triceps', 'legs', 'glutes', 'core', 'full_body', 'cardio'];
 const DIFFICULTIES = ['beginner', 'intermediate', 'advanced'];
 const EQUIPMENT_STATUSES = ['available', 'busy', 'maintenance'];
-const EXERCISE_FIELDS = ['name', 'muscle_group', 'difficulty', 'description', 'is_active'];
+const EXERCISE_FIELDS = ['name', 'muscle_group', 'difficulty', 'description', 'is_active', 'video_url', 'resource_url'];
 const EQUIPMENT_FIELDS = ['name', 'category', 'status', 'notes'];
 
 function checkExerciseFields(fields) {
@@ -14,6 +14,19 @@ function checkExerciseFields(fields) {
   if ('difficulty' in fields && !DIFFICULTIES.includes(fields.difficulty)) return 'Choose a valid difficulty.';
   if ('description' in fields && String(fields.description ?? '').length > 2000) return 'Description must be 2000 characters or fewer.';
   if ('is_active' in fields && typeof fields.is_active !== 'boolean') return 'Choose whether the exercise is active.';
+  for (const field of ['video_url', 'resource_url']) {
+    if (!(field in fields)) continue;
+    const value = String(fields[field] ?? '').trim();
+    if (value.length > 2048) return 'Exercise links must be 2048 characters or fewer.';
+    if (value) {
+      try {
+        const url = new URL(value);
+        if (!['http:', 'https:'].includes(url.protocol)) throw new Error();
+      } catch {
+        return 'Exercise links must be valid HTTP or HTTPS URLs.';
+      }
+    }
+  }
   return null;
 }
 
@@ -28,6 +41,13 @@ function checkEquipmentFields(fields) {
 
 function trimName(fields) {
   if ('name' in fields) fields.name = String(fields.name).trim();
+  return fields;
+}
+
+function trimExerciseLinks(fields) {
+  for (const field of ['video_url', 'resource_url']) {
+    if (field in fields) fields[field] = String(fields[field] ?? '').trim();
+  }
   return fields;
 }
 
@@ -67,7 +87,7 @@ export const catalogHandlers = {
     auth: 'admin',
     duplicate: 'An exercise with this name already exists.',
     run: async ({ db, args }) => {
-      const fields = trimName(pick(args.input, EXERCISE_FIELDS));
+      const fields = trimExerciseLinks(trimName(pick(args.input, EXERCISE_FIELDS)));
       const error = checkExerciseFields({ name: '', muscle_group: '', ...fields });
       if (error) throw invalid(error);
       const now = nowIso();
@@ -76,6 +96,8 @@ export const catalogHandlers = {
         difficulty: 'beginner',
         description: '',
         is_active: true,
+        video_url: '',
+        resource_url: '',
         ...fields,
         created_at: now,
         updated_at: now,
@@ -89,7 +111,7 @@ export const catalogHandlers = {
     auth: 'admin',
     duplicate: 'An exercise with this name already exists.',
     run: async ({ db, args }) => {
-      const fields = trimName(pick(args.changes, EXERCISE_FIELDS));
+      const fields = trimExerciseLinks(trimName(pick(args.changes, EXERCISE_FIELDS)));
       if (!Object.keys(fields).length) throw invalid('No exercise fields were provided to update.');
       const error = checkExerciseFields(fields);
       if (error) throw invalid(error);

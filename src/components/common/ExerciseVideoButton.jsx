@@ -2,26 +2,52 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { getExerciseVideoId } from '../../utils/exerciseVideos.js';
 import './ExerciseVideoButton.css';
 
-export default function ExerciseVideoButton({ exerciseName }) {
-  const videoId = getExerciseVideoId(exerciseName);
+export default function ExerciseVideoButton({ exerciseName, videoUrl, resourceUrl }) {
+  const savedVideoUrl = videoUrl === undefined ? '' : videoUrl;
+  const videoId = getVideoId(savedVideoUrl) || (videoUrl === undefined ? getExerciseVideoId(exerciseName) : null);
   const [isOpen, setIsOpen] = useState(false);
   const closeVideo = useCallback(() => setIsOpen(false), []);
 
-  if (!videoId) return null;
+  if (!videoId && !savedVideoUrl && !resourceUrl) return null;
 
   return (
-    <>
-      <button
-        className="ev-button"
-        type="button"
-        aria-label={`Watch video for ${exerciseName}`}
-        onClick={() => setIsOpen(true)}
-      >
-        Watch video
-      </button>
+    <div className="ev-actions">
+      {videoId ? (
+        <button
+          className="ev-button"
+          type="button"
+          aria-label={`Watch video for ${exerciseName}`}
+          onClick={() => setIsOpen(true)}
+        >
+          Watch video
+        </button>
+      ) : savedVideoUrl ? (
+        <a className="ev-button" href={savedVideoUrl} target="_blank" rel="noopener noreferrer">
+          Watch video
+        </a>
+      ) : null}
+      {resourceUrl && (
+        <a className="ev-button" href={resourceUrl} target="_blank" rel="noopener noreferrer">
+          Open link
+        </a>
+      )}
       {isOpen && <ExerciseVideoModal exerciseName={exerciseName} videoId={videoId} onClose={closeVideo} />}
-    </>
+    </div>
   );
+}
+
+function getVideoId(url) {
+  if (!url) return null;
+  try {
+    const parsed = new URL(url);
+    if (parsed.hostname === 'youtu.be') return parsed.pathname.split('/').filter(Boolean)[0] || null;
+    if (!/(^|\.)youtube(?:-nocookie)?\.com$/i.test(parsed.hostname)) return null;
+    if (parsed.pathname === '/watch') return parsed.searchParams.get('v');
+    const match = parsed.pathname.match(/^\/(?:embed|shorts|live)\/([^/?]+)/);
+    return match?.[1] || null;
+  } catch {
+    return null;
+  }
 }
 
 function ExerciseVideoModal({ exerciseName, videoId, onClose }) {

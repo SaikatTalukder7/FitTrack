@@ -1,5 +1,6 @@
 // Starter reference data (from the original migrations 0005 and 0009). Inserted once, on first use.
 // Contains no personal data and no accounts. Edit or delete these in the admin area later.
+import { EXERCISE_VIDEO_OPTIONS } from '../src/utils/exerciseVideos.js';
 
 const EXERCISES = [
   ['Barbell Bench Press', 'chest', 'intermediate', 'Press a barbell from the chest on a flat bench.'],
@@ -84,6 +85,20 @@ const SIX_DAY = {
   ],
 };
 
+async function backfillExerciseVideos(db) {
+  await Promise.all(
+    EXERCISE_VIDEO_OPTIONS.map(({ name, id }) =>
+      db.collection('exercises').updateOne(
+        {
+          name: { $regex: `^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, $options: 'i' },
+          video_url: { $exists: false },
+        },
+        { $set: { video_url: `https://youtu.be/${id}` } }
+      )
+    )
+  );
+}
+
 export async function seedStarterData(db) {
   const settings = db.collection('app_settings');
   await settings.updateOne(
@@ -92,7 +107,10 @@ export async function seedStarterData(db) {
     { upsert: true }
   );
   const marker = await settings.findOne({ _id: 'starter_data_seeded' });
-  if (marker) return;
+  if (marker) {
+    await backfillExerciseVideos(db);
+    return;
+  }
 
   const now = new Date().toISOString();
   const exerciseIds = new Map();
@@ -150,4 +168,5 @@ export async function seedStarterData(db) {
   }
 
   await settings.updateOne({ _id: 'starter_data_seeded' }, { $set: { value: now } }, { upsert: true });
+  await backfillExerciseVideos(db);
 }
